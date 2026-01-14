@@ -1,0 +1,30 @@
+{
+  "telegram": {
+    "botToken": "${TELEGRAM_BOT_TOKEN}",
+    "allowedUserIds": [123456789]
+  },
+  "docker": {
+    "socketPath": "/var/run/docker.sock",
+    "monitorContainers": ["clawdbot", "waha"]
+  },
+  "waha": {
+    "baseUrl": "${WAHA_BASE_URL}",
+    "apiKey": "${WAHA_API_KEY}",
+    "session": "default"
+  },
+  "monitoring": {
+    "containerCheck": 30,
+    "whatsappCheck": 60,
+    "resourceCheck": 45
+  },
+  "thresholds": {
+    "cpuPercent": 80,
+    "memoryPercent": 85,
+    "diskPercent": 90,
+    "restartCountThreshold": 3
+  },
+  "alerts": {
+    "enabled": true,
+    "cooldownSeconds": 300
+  }
+}

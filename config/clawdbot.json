@@ -1,0 +1,91 @@
+{
+  "env": {
+    "SPOTIFY_CLIENT_ID": "20febcab5aa84d64b38a9018d10ad18f",
+    "SPOTIFY_CLIENT_SECRET": "acefba212c934dfebb2b182914e651a5",
+    "SPOTIFY_REDIRECT_URI": "https://srv827098.tail6ee9f.ts.net/callback"
+  },
+  "logging": {
+    "level": "info"
+  },
+  "models": {
+    "providers": {
+      "groq": {
+        "baseUrl": "https://api.groq.com/openai/v1",
+        "apiKey": "${GROQ_API_KEY}",
+        "api": "openai-completions",
+        "models": [
+          {
+            "id": "llama-3.3-70b-versatile",
+            "name": "Llama 3.3 70B (Groq)",
+            "reasoning": false,
+            "input": [
+              "text"
+            ],
+            "cost": {
+              "input": 0.00059,
+              "output": 0.00079,
+              "cacheRead": 0,
+              "cacheWrite": 0
+            },
+            "contextWindow": 128000,
+            "maxTokens": 32768
+          }
+        ]
+      }
+    }
+  },
+  "agents": {
+    "defaults": {
+      "model": {
+        "primary": "groq/llama-3.3-70b-versatile",
+        "fallbacks": [
+          "google/gemini-2.5-flash",
+          "zai/glm-4.7"
+        ]
+      }
+    }
+  },
+  "tools": {},
+  "whatsapp": {
+    "dmPolicy": "allowlist",
+    "allowFrom": [
+      "*"
+    ],
+    "groupPolicy": "open",
+    "mediaMaxMb": 50,
+    "groups": {
+      "120363417492964228@g.us": {
+        "requireMention": true
+      },
+      "*": {
+        "requireMention": true
+      }
+    }
+  },
+  "gateway": {
+    "mode": "local",
+    "bind": "lan",
+    "controlUi": {
+      "enabled": true
+    },
+    "auth": {
+      "mode": "token",
+      "token": "123"
+    }
+  },
+  "plugins": {
+    "entries": {
+      "voice-call": {
+        "enabled": true,
+        "config": {
+          "provider": "whatsapp",
+          "fromNumber": "+972527497367",
+          "whatsapp": {
+            "accountId": "default"
+          }
+        }
+      }
+    }
+  },
+  "skills": {}
+}

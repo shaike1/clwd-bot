@@ -24,6 +24,8 @@ export type ActiveWebListener = {
   ) => Promise<void>;
   sendComposingTo: (to: string) => Promise<void>;
   close?: () => Promise<void>;
+  /** Raw Baileys socket for low-level protocol access (e.g., WhatsApp calls) */
+  sock?: any;
 };
 
 let _currentListener: ActiveWebListener | null = null;

@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "skills": {
+    "homeassistant": {
+      "version": "1.0.0",
+      "installedAt": 1767885760043
+    },
+    "voice-transcribe": {
+      "version": "1.0.1",
+      "installedAt": 1767887903725
+    },
+    "remind-me": {
+      "version": "2.1.0",
+      "installedAt": 1767887991057
+    },
+    "openai-whisper-api": {
+      "version": "1.0.0",
+      "installedAt": 1767888304532
+    },
+    "wacli": {
+      "version": "1.0.0",
+      "installedAt": 1767893124650
+    },
+    "apple-reminders": {
+      "version": "1.0.0",
+      "installedAt": 1767892154380
+    },
+    "sag": {
+      "version": "1.0.0",
+      "installedAt": 1767892860278
+    },
+    "gemini": {
+      "version": "1.0.0",
+      "installedAt": 1767899944743
+    },
+    "nano-banana-pro": {
+      "version": "1.0.1",
+      "installedAt": 1767943344812
+    },
+    "openai-image-gen": {
+      "version": "1.0.1",
+      "installedAt": 1767943685026
+    }
+  }
+}

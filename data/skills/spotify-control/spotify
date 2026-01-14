@@ -1,0 +1,14 @@
+#!/bin/bash
+
+# Load env from clawdbot.json
+CONFIG_FILE="$HOME/.clawdbot/clawdbot.json"
+
+if [ -f "$CONFIG_FILE" ]; then
+  export SPOTIFY_CLIENT_ID=$(grep -oP '"SPOTIFY_CLIENT_ID":\s*"\K[^"]+' "$CONFIG_FILE" 2>/dev/null || echo "")
+  export SPOTIFY_CLIENT_SECRET=$(grep -oP '"SPOTIFY_CLIENT_SECRET":\s*"\K[^"]+' "$CONFIG_FILE" 2>/dev/null || echo "")
+  export SPOTIFY_REDIRECT_URI=$(grep -oP '"SPOTIFY_REDIRECT_URI":\s*"\K[^"]+' "$CONFIG_FILE" 2>/dev/null || echo "")
+fi
+
+# Run spotify.js
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+node "$DIR/spotify.js" "$@"

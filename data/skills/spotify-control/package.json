@@ -1,0 +1,12 @@
+{
+  "name": "spotify-control-skill",
+  "version": "1.0.0",
+  "description": "Spotify control via Web API",
+  "main": "spotify.js",
+  "scripts": {
+    "test": "node spotify.js status"
+  },
+  "dependencies": {
+    "spotify-web-api-node": "^5.0.2"
+  }
+}

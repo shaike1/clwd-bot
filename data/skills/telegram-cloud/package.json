@@ -1,0 +1,19 @@
+{
+  "name": "telegram-cloud",
+  "version": "1.0.0",
+  "description": "Telegram Cloud storage CLI",
+  "main": "telegram-cloud.js",
+  "bin": {
+    "telegram-cloud": "./telegram-cloud.js"
+  },
+  "scripts": {
+    "test": "node telegram-cloud.js"
+  },
+  "keywords": [
+    "telegram",
+    "cloud",
+    "storage"
+  ],
+  "author": "Clawdbot",
+  "license": "MIT"
+}

@@ -1,0 +1,13 @@
+{
+  "name": "phone-alerts-skill",
+  "version": "1.0.0",
+  "description": "Phone alerts via Telnyx",
+  "main": "call.js",
+  "scripts": {
+    "call": "node call.js",
+    "sms": "node sms.js"
+  },
+  "dependencies": {
+    "telnyx": "^1.24.0"
+  }
+}

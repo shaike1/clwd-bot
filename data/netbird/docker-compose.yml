@@ -1,0 +1,106 @@
+version: "3"
+services:
+  # UI dashboard
+  dashboard:
+    image: netbirdio/dashboard:latest
+    container_name: netbird-dashboard
+    restart: unless-stopped
+    networks:
+      - traefik
+    env_file:
+      - ./dashboard.env
+    labels:
+      - "traefik.enable=true"
+      # Exclude API/Signal/Mgmt paths from Dashboard router
+      - "traefik.http.routers.netbird-dashboard.rule=Host(`vpn.right-api.com`) && !PathPrefix(`/api`) && !PathPrefix(`/ws-proxy`) && !PathPrefix(`/signalexchange.SignalExchange/`) && !PathPrefix(`/management.ManagementService/`) && !PathPrefix(`/oauth2`)"
+      - "traefik.http.routers.netbird-dashboard.entrypoints=websecure"
+      - "traefik.http.routers.netbird-dashboard.tls.certresolver=mytlschallenge"
+      - "traefik.http.services.netbird-dashboard.loadbalancer.server.port=80"
+
+  # Signal
+  signal:
+    image: netbirdio/signal:latest
+    container_name: netbird-signal
+    restart: unless-stopped
+    networks:
+      - traefik
+    ports:
+      - "10000:80" # Fallback port for Signal
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.netbird-signal-http.rule=Host(`vpn.right-api.com`) && PathPrefix(`/ws-proxy/signal`)"
+      - "traefik.http.routers.netbird-signal-http.entrypoints=websecure"
+      - "traefik.http.routers.netbird-signal-http.tls.certresolver=mytlschallenge"
+      - "traefik.http.services.netbird-signal.loadbalancer.server.port=80"
+      - "traefik.http.routers.netbird-signal-grpc.rule=Host(`vpn.right-api.com`) && Header(`Content-Type`, `application/grpc`) && PathPrefix(`/signalexchange.SignalExchange/`)"
+      - "traefik.http.routers.netbird-signal-grpc.entrypoints=websecure"
+      - "traefik.http.routers.netbird-signal-grpc.tls.certresolver=mytlschallenge"
+      - "traefik.http.routers.netbird-signal-grpc.service=netbird-signal-grpc"
+      - "traefik.http.services.netbird-signal-grpc.loadbalancer.server.port=80"
+      - "traefik.http.services.netbird-signal-grpc.loadbalancer.server.scheme=h2c"
+
+  # Relay
+  relay:
+    image: netbirdio/relay:latest
+    container_name: netbird-relay
+    restart: unless-stopped
+    networks:
+      - traefik
+    env_file:
+      - ./relay.env
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.netbird-relay.rule=Host(`vpn.right-api.com`) && PathPrefix(`/relay`)"
+      - "traefik.http.routers.netbird-relay.entrypoints=websecure"
+      - "traefik.http.routers.netbird-relay.tls.certresolver=mytlschallenge"
+      - "traefik.http.services.netbird-relay.loadbalancer.server.port=80"
+
+  # Management
+  management:
+    image: netbirdio/management:latest
+    container_name: netbird-management
+    restart: unless-stopped
+    networks:
+      - traefik
+    ports:
+      - "33073:80" # Fallback port for Management
+    volumes:
+      - netbird_management:/var/lib/netbird
+      - ./management.json:/etc/netbird/management.json
+    command: [
+      "--port", "80",
+      "--log-file", "console",
+      "--log-level", "info",
+      "--disable-anonymous-metrics=false",
+      "--single-account-mode-domain=netbird.selfhosted",
+      "--dns-domain=netbird.selfhosted",
+      "--idp-sign-key-refresh-enabled",
+    ]
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.netbird-mgmt-http.rule=Host(`vpn.right-api.com`) && (PathPrefix(`/api`) || PathPrefix(`/ws-proxy/management`) || PathPrefix(`/oauth2`))"
+      - "traefik.http.routers.netbird-mgmt-http.entrypoints=websecure"
+      - "traefik.http.routers.netbird-mgmt-http.tls.certresolver=mytlschallenge"
+      - "traefik.http.services.netbird-management.loadbalancer.server.port=80"
+      - "traefik.http.routers.netbird-mgmt-grpc.rule=Host(`vpn.right-api.com`) && Header(`Content-Type`, `application/grpc`) && PathPrefix(`/management.ManagementService/`)"
+      - "traefik.http.routers.netbird-mgmt-grpc.entrypoints=websecure"
+      - "traefik.http.routers.netbird-mgmt-grpc.tls.certresolver=mytlschallenge"
+      - "traefik.http.services.netbird-management.loadbalancer.server.scheme=h2c"
+
+  # Coturn
+  coturn:
+    image: coturn/coturn
+    container_name: netbird-coturn
+    restart: unless-stopped
+    volumes:
+      - ./turnserver.conf:/etc/turnserver.conf:ro
+    network_mode: host
+    command:
+      - -c /etc/turnserver.conf
+
+volumes:
+  netbird_management:
+
+networks:
+  traefik:
+    external: true

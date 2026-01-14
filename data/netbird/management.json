@@ -1,0 +1,27 @@
+{
+    "Stuns": [
+        {
+            "Proto": "udp",
+            "URI": "stun:vpn.right-api.com:3478"
+        }
+    ],
+    "Relay": {
+        "Addresses": ["rels://vpn.right-api.com:443"],
+        "CredentialsTTL": "24h",
+        "Secret": "/xUE07XVFouLrQJ7v4BJnMIGuFwnkFPywmnbHlRWFDc"
+    },
+    "Signal": {
+        "Proto": "https",
+        "URI": "vpn.right-api.com:443"
+    },
+    "Datadir": "/var/lib/netbird",
+    "DataStoreEncryptionKey": "P6SVm9Ogtmn5WERAiI25R9XLr+d9S2wSaKpOjh4SkjI=",
+    "EmbeddedIdP": {
+        "Enabled": true,
+        "Issuer": "https://vpn.right-api.com/oauth2",
+        "DashboardRedirectURIs": [
+            "https://vpn.right-api.com/nb-auth",
+            "https://vpn.right-api.com/nb-silent-auth"
+        ]
+    }
+}

@@ -1,0 +1,47 @@
+version: '3.8'
+
+# Docker Compose configuration for clawdbot-monitor service
+# This service monitors clawdbot and related infrastructure via Docker API
+
+services:
+  clawdbot-monitor:
+    # Build from current clawdbot-monitor directory
+    build: .
+
+    # Container identification
+    container_name: clawdbot-monitor
+
+    # Restart policy: keep running unless manually stopped
+    restart: unless-stopped
+
+    # Environment variables - must be provided at runtime
+    environment:
+      # Telegram bot token for sending monitoring alerts
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+
+      # WAHA API key for WhatsApp integration alerts
+      WAHA_API_KEY: ${WAHA_API_KEY}
+
+      # Set Node.js production environment
+      NODE_ENV: production
+
+    # Volume mounts for Docker integration and configuration
+    volumes:
+      # Docker socket for accessing Docker API and container status
+      # Required for monitoring container states and resource usage
+      - /var/run/docker.sock:/var/run/docker.sock
+
+      # Read-only mount of monitoring configuration
+      - ./config/monitor.json:/app/config/monitor.json:ro
+
+    # Connect to external networks to communicate with clawdbot and other services
+    networks:
+      # Primary clawdbot network for inter-service communication
+      - clawdbot_default
+
+# Network configuration
+networks:
+  # External network created by main clawdbot docker-compose
+  # Must be created before this service starts
+  clawdbot_default:
+    external: true

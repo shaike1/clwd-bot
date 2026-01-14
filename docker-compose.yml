@@ -26,6 +26,7 @@ services:
         "--port",
         "${CLAWDBOT_GATEWAY_PORT:-18789}"
       ]
+    working_dir: /app
 
   clawdbot-cli:
     image: ${CLAWDBOT_IMAGE:-clawdbot:local}
@@ -43,3 +44,4 @@ services:
     tty: true
     init: true
     entrypoint: ["node", "dist/index.js"]
+    working_dir: /app

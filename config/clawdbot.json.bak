@@ -1,0 +1,108 @@
+{
+  "agent": {
+    "thinking": "low",
+    "model": {
+      "primary": "groq/llama-3.3-70b-versatile",
+      "fallbacks": [
+        "google/gemini-2.5-flash",
+        "zai/glm-4.7"
+      ]
+    }
+  },
+  "models": {
+    "providers": {
+      "groq": {
+        "baseUrl": "https://api.groq.com/openai/v1",
+        "apiKey": "${GROQ_API_KEY}",
+        "api": "openai-completions",
+        "models": [
+          {
+            "id": "llama-3.3-70b-versatile",
+            "name": "Llama 3.3 70B (Groq)",
+            "reasoning": false,
+            "input": ["text"],
+            "cost": {
+              "input": 0.00059,
+              "output": 0.00079,
+              "cacheRead": 0,
+              "cacheWrite": 0
+            },
+            "contextWindow": 128000,
+            "maxTokens": 32768
+          }
+        ]
+      }
+    }
+  },
+  "whatsapp": {
+    "dmPolicy": "allowlist",
+    "allowFrom": [
+      "*"
+    ],
+    "groupPolicy": "open",
+    "groups": {
+      "120363417492964228@g.us": {
+        "requireMention": true
+      },
+      "*": {
+        "requireMention": true
+      }
+    }
+  },
+  "waha": {
+    "enabled": true,
+    "baseUrl": "http://waha:3000",
+    "apiKey": "RmOemzeS4YER7GaGTh9MsSJ0Sj70A3atqst8GvimHpBKiFEof9dqERDNUHnNdNBVEj5Ex5zPus9dRJtUGTZXGscGyeSaHc0ZnExkz7VuC3kr6BybkZw1tyjhz9RlnQfX",
+    "session": "default",
+    "dmPolicy": "allowlist",
+    "allowFrom": [
+      "+972525173322",
+      "+972503219663",
+      "+972545889456",
+      "+972533020815"
+    ],
+    "groupPolicy": "allowlist",
+    "allowFromGroups": [
+      "לוקי"
+    ],
+    "voiceReply": true
+  },
+  "routing": {
+    "transcribeAudio": {
+      "command": [
+        "python3",
+        "/home/node/clawd/skills/google-stt/scripts/transcribe-ogg.py",
+        "{{MediaPath}}",
+        "he"
+      ],
+      "timeoutSeconds": 30
+    }
+  },
+  "gateway": {
+    "bind": "lan",
+    "mode": "local",
+    "controlUi": {
+      "enabled": true
+    },
+    "auth": {
+      "mode": "token",
+      "token": "123"
+    }
+  },
+  "logging": {
+    "level": "info"
+  },
+  "env": {
+    "SPOTIFY_CLIENT_ID": "20febcab5aa84d64b38a9018d10ad18f",
+    "SPOTIFY_CLIENT_SECRET": "acefba212c934dfebb2b182914e651a5",
+    "SPOTIFY_REDIRECT_URI": "https://srv827098.tail6ee9f.ts.net/callback"
+  },
+  "skills": {
+    "google-stt": {
+      "credentials": "/home/node/.clawdbot/google-stt-credentials.json"
+    },
+    "reminders": {
+      "defaultGroup": "לוקי"
+    }
+  }
+}

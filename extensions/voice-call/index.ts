@@ -1,6 +1,20 @@
 import { Type } from "@sinclair/typebox";
+import { randomUUID } from "node:crypto";
+import { getActiveWebListener, requireActiveWebListener } from "../../src/web/active-listener.js";
+import { callGateway } from "../../src/gateway/call.js";
+import {
+  GATEWAY_CLIENT_MODES,
+  GATEWAY_CLIENT_NAMES,
+} from "../../src/utils/message-provider.js";
 
 type VoiceCallConfig =
+  | {
+      provider: "whatsapp";
+      fromNumber: string;
+      whatsapp?: {
+        accountId?: string;
+      };
+    }
   | {
       provider: "twilio";
       twilio: {
@@ -35,9 +49,27 @@ const voiceCallConfigSchema = {
     }
     const cfg = value as Record<string, unknown>;
     const provider =
-      cfg.provider === "twilio" || cfg.provider === "log"
+      cfg.provider === "twilio" || cfg.provider === "whatsapp" || cfg.provider === "log"
         ? cfg.provider
         : "log";
+
+    if (provider === "whatsapp") {
+      const fromNumber = typeof cfg.fromNumber === "string" ? cfg.fromNumber.trim() : "";
+      if (!fromNumber) {
+        throw new Error("whatsapp provider requires fromNumber");
+      }
+      return {
+        provider: "whatsapp",
+        fromNumber,
+        whatsapp: {
+          accountId: typeof cfg.whatsapp === "object" && cfg.whatsapp !== null &&
+            typeof (cfg.whatsapp as any).accountId === "string"
+            ? (cfg.whatsapp as any).accountId
+            : undefined,
+        },
+      };
+    }
+
     if (provider === "twilio") {
       const twilio = cfg.twilio as Record<string, unknown> | undefined;
       if (
@@ -70,7 +102,15 @@ const voiceCallConfigSchema = {
   uiHints: {
     provider: {
       label: "Provider",
-      help: 'Use "twilio" for real calls or "log" for dev/no-network.',
+      help: 'Use "whatsapp" for WhatsApp calls, "twilio" for Twilio, or "log" for dev.',
+    },
+    fromNumber: {
+      label: "From Number",
+      placeholder: "+15551234567",
+    },
+    "whatsapp.accountId": {
+      label: "WhatsApp Account ID",
+      advanced: true,
     },
     "twilio.accountSid": {
       label: "Twilio Account SID",
@@ -177,10 +217,82 @@ async function getTwilioStatus(
   };
 }
 
+async function startWhatsAppCall(
+  cfg: Extract<VoiceCallConfig, { provider: "whatsapp" }>,
+  params: VoiceCallStartParams,
+): Promise<VoiceCallStatus> {
+  // Get the active WhatsApp listener (contains Baileys socket)
+  const { listener, accountId } = requireActiveWebListener(cfg.whatsapp?.accountId);
+
+  if (!listener.sock) {
+    throw new Error("WhatsApp socket not available - make sure WhatsApp is connected");
+  }
+
+  const sock = listener.sock;
+  const fromJid = sock.user?.id;
+
+  if (!fromJid) {
+    throw new Error("WhatsApp user ID not available - make sure WhatsApp is fully connected");
+  }
+
+  // Clean phone number and convert to JID
+  const cleanNumber = params.to.replace(/[\s\-\+]/g, "");
+  const toJid = `${cleanNumber}@s.whatsapp.net`;
+
+  // Generate unique call ID
+  const callId = randomUUID();
+
+  // Create call offer node following Baileys protocol
+  const callOfferNode = {
+    tag: "call",
+    attrs: {
+      from: fromJid,
+      to: toJid,
+      id: callId,
+    },
+    content: [
+      {
+        tag: "offer",
+        attrs: {
+          "call-id": callId,
+          "call-creator": fromJid,
+        },
+        content: [
+          {
+            tag: "description",
+            attrs: {},
+            content: undefined,
+          },
+        ],
+      },
+    ],
+  };
+
+  try {
+    // Send the call offer via Baileys query method
+    await sock.query(callOfferNode);
+
+    return {
+      sid: callId,
+      status: "initiated",
+      provider: "whatsapp",
+      to: params.to,
+      from: cfg.fromNumber,
+    };
+  } catch (error) {
+    throw new Error(
+      `WhatsApp call initiation failed: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+}
+
 async function startCall(
   cfg: VoiceCallConfig,
   params: VoiceCallStartParams,
 ): Promise<VoiceCallStatus> {
+  if (cfg.provider === "whatsapp") {
+    return startWhatsAppCall(cfg, params);
+  }
   if (cfg.provider === "twilio") {
     return startTwilioCall(cfg.twilio, params);
   }
@@ -196,6 +308,14 @@ async function getStatus(
   cfg: VoiceCallConfig,
   sid: string,
 ): Promise<VoiceCallStatus> {
+  if (cfg.provider === "whatsapp") {
+    // WhatsApp calls don't have a status API - return what we initiated
+    return {
+      sid,
+      status: "initiated",
+      provider: "whatsapp",
+    };
+  }
   if (cfg.provider === "twilio") {
     return getTwilioStatus(cfg.twilio, sid);
   }
@@ -205,7 +325,7 @@ async function getStatus(
 const voiceCallPlugin = {
   id: "voice-call",
   name: "Voice Call",
-  description: "Voice-call plugin with Twilio/log providers",
+  description: "Voice-call plugin with WhatsApp, Twilio, and log providers",
   configSchema: voiceCallConfigSchema,
   register(api) {
     const cfg = voiceCallConfigSchema.parse(api.pluginConfig);
@@ -296,11 +416,20 @@ const voiceCallPlugin = {
         .requiredOption("--to <target>", "Target to call")
         .option("--message <text>", "Optional intro message")
         .action(async (opts) => {
-          const result = await startCall(cfg, {
-            to: opts.to,
-            message: opts.message,
-          });
-          console.log(JSON.stringify(result, null, 2));
+          // Use gateway RPC method instead of direct socket access
+          try {
+            const result = await callGateway({
+              method: "voicecall.start",
+              params: { to: opts.to, message: opts.message },
+              timeoutMs: 30000,
+              clientName: GATEWAY_CLIENT_NAMES.CLI,
+              mode: GATEWAY_CLIENT_MODES.CLI,
+            });
+            console.log(JSON.stringify(result, null, 2));
+          } catch (err) {
+            console.error("Voice call failed:", String(err));
+            process.exit(1);
+          }
         });
 
       voicecall
@@ -308,8 +437,20 @@ const voiceCallPlugin = {
         .description("Show voice-call status")
         .requiredOption("--sid <sid>", "Call SID")
         .action(async (opts) => {
-          const result = await getStatus(cfg, opts.sid);
-          console.log(JSON.stringify(result, null, 2));
+          // Use gateway RPC method
+          try {
+            const result = await callGateway({
+              method: "voicecall.status",
+              params: { sid: opts.sid },
+              timeoutMs: 30000,
+              clientName: GATEWAY_CLIENT_NAMES.CLI,
+              mode: GATEWAY_CLIENT_MODES.CLI,
+            });
+            console.log(JSON.stringify(result, null, 2));
+          } catch (err) {
+            console.error("Status check failed:", String(err));
+            process.exit(1);
+          }
         });
     }, { commands: ["voicecall"] });
 

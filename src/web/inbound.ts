@@ -645,6 +645,8 @@ export async function monitorWebInbox(options: {
       const jid = toWhatsappJid(to);
       await sock.sendPresenceUpdate("composing", jid);
     },
+    /** Raw Baileys socket for low-level protocol access */
+    sock,
   } as const;
 }
 
